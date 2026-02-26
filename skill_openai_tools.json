@@ -1,0 +1,50 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "ollama_chat",
+      "description": "Call the local Ollama AI (Qwen3 4B) to answer questions or perform reasoning. Supports Think mode for step-by-step analysis. Use this for text-based tasks.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "The user's message or question."
+          },
+          "think": {
+            "type": "boolean",
+            "description": "Set to true to enable extended reasoning (Think mode). Recommended for complex questions.",
+            "default": false
+          }
+        },
+        "required": ["prompt"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ollama_vision",
+      "description": "Send an image to the local Qwen3-VL vision AI for analysis. Use for image description, OCR, object detection, or visual question answering.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "image_base64": {
+            "type": "string",
+            "description": "Base64-encoded JPEG or PNG image."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Question or instruction about the image."
+          },
+          "think": {
+            "type": "boolean",
+            "description": "Enable Think mode for deeper visual reasoning.",
+            "default": false
+          }
+        },
+        "required": ["image_base64", "prompt"]
+      }
+    }
+  }
+]

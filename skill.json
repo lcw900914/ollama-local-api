@@ -1,0 +1,143 @@
+{
+  "name": "ollama_local_ai",
+  "description": "Call a local Ollama AI API (Qwen3 4B / Qwen3-VL 4B) running on a home server. Supports text chat, vision (image analysis), streaming, and extended reasoning via Think mode. Use this skill to answer questions, analyze images, or perform deep reasoning tasks.",
+  "base_url": "http://192.168.11.159:11434",
+  "tools": [
+    {
+      "name": "chat",
+      "description": "Send a text message to the local AI and get a response. Use model 'qwen3-4b-fast' for text-only tasks. Prefix prompt with '/think' to enable step-by-step reasoning mode.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "The message to send. Prefix with '/think ' to enable reasoning mode."
+          },
+          "model": {
+            "type": "string",
+            "enum": ["qwen3-4b-fast", "qwen3-vl:4b"],
+            "default": "qwen3-4b-fast",
+            "description": "Model to use. Use qwen3-vl:4b when sending images."
+          },
+          "think": {
+            "type": "boolean",
+            "default": false,
+            "description": "If true, enables Think mode (extended reasoning). The response will include a reasoning field with the thinking process."
+          },
+          "stream": {
+            "type": "boolean",
+            "default": false,
+            "description": "If true, returns a streaming response."
+          }
+        },
+        "required": ["prompt"]
+      },
+      "http": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body_template": {
+          "model": "{{model}}",
+          "messages": [
+            {
+              "role": "user",
+              "content": "{{think ? '/think ' + prompt : prompt}}"
+            }
+          ],
+          "stream": "{{stream}}"
+        }
+      },
+      "output": {
+        "answer": "choices[0].message.content",
+        "reasoning": "choices[0].message.reasoning"
+      }
+    },
+    {
+      "name": "vision_chat",
+      "description": "Send an image (as base64) plus a text prompt to the vision AI model (qwen3-vl:4b). Use for image description, OCR, visual Q&A, or any task that requires understanding an image.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "image_base64": {
+            "type": "string",
+            "description": "Base64-encoded image string (JPEG or PNG)."
+          },
+          "image_mime": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png"],
+            "default": "image/jpeg",
+            "description": "MIME type of the image."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Question or instruction about the image."
+          },
+          "think": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable Think mode for deeper image analysis."
+          }
+        },
+        "required": ["image_base64", "prompt"]
+      },
+      "http": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body_template": {
+          "model": "qwen3-vl:4b",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:{{image_mime}};base64,{{image_base64}}"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "{{think ? '/think ' + prompt : prompt}}"
+                }
+              ]
+            }
+          ],
+          "stream": false
+        }
+      },
+      "output": {
+        "answer": "choices[0].message.content",
+        "reasoning": "choices[0].message.reasoning"
+      }
+    },
+    {
+      "name": "list_models",
+      "description": "List all available AI models currently loaded in the local Ollama server.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/tags"
+      },
+      "output": {
+        "models": "models[*].name"
+      }
+    },
+    {
+      "name": "health_check",
+      "description": "Check if the local Ollama AI server is running and reachable.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "http": {
+        "method": "GET",
+        "path": "/"
+      },
+      "output": {
+        "status": "body"
+      }
+    }
+  ]
+}
